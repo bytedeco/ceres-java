@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>org.bytedeco</groupId>
+  <artifactId>ceres</artifactId>
+  <version>2.2.0-1.5.14</version>
+  <packaging>jar</packaging>
+  <name>JavaCPP Presets for Ceres Solver</name>
+  <description>Transpiled JavaCPP bindings for Ceres Solver 2.2.0, with a committed Linux x86_64 native runtime.</description>
+  <url>https://github.com/mullerhai/ceres-java</url>
+
+  <licenses>
+    <license>
+      <name>Apache License, Version 2.0</name>
+      <url>https://www.apache.org/licenses/LICENSE-2.0</url>
+      <distribution>repo</distribution>
+    </license>
+  </licenses>
+
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <maven.compiler.source>1.8</maven.compiler.source>
+    <maven.compiler.target>1.8</maven.compiler.target>
+    <ceres.version>2.2.0</ceres.version>
+    <javacpp.version>1.5.14</javacpp.version>
+    <javacpp.platform>linux-x86_64</javacpp.platform>
+    <javacpp.platform.library.path>org/bytedeco/ceres/linux-x86_64</javacpp.platform.library.path>
+    <ceres.native.lib>${project.basedir}/native</ceres.native.lib>
+    <ceres.skip>false</ceres.skip>
+    <javacpp.cppbuild.skip>true</javacpp.cppbuild.skip>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.bytedeco</groupId>
+      <artifactId>javacpp</artifactId>
+      <version>${javacpp.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.bytedeco</groupId>
+      <artifactId>javacpp</artifactId>
+      <version>${javacpp.version}</version>
+      <classifier>${javacpp.platform}</classifier>
+    </dependency>
+    <!-- The platform-classified native JAR carries libjniceres.so and the
+         matching libceres.so.2.2.0 runtime library. -->
+    <dependency>
+      <groupId>org.bytedeco</groupId>
+      <artifactId>ceres</artifactId>
+      <version>${project.version}</version>
+      <classifier>${javacpp.platform}</classifier>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+    </resources>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+        <version>3.3.1</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.13.0</version>
+        <configuration>
+          <source>1.8</source>
+          <target>1.8</target>
+        </configuration>
+      </plugin>
+
+      <!-- The generated Java API lives in src/gen/java (unchanged from the
+           transpilation workspace); the preset lives in src/main/java. -->
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>build-helper-maven-plugin</artifactId>
+        <version>3.6.1</version>
+        <executions>
+          <execution>
+            <id>add-source</id>
+            <phase>generate-sources</phase>
+            <goals><goal>add-source</goal></goals>
+            <configuration>
+              <sources>
+                <source>${project.basedir}/src/gen/java</source>
+              </sources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <!-- Stage the committed Ceres runtime libraries into target/native so
+           the native classifier JAR can pick them up.  The JNI shim and
+           libceres.so are already built; no C++ compiler is needed. -->
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>3.5.0</version>
+        <executions>
+          <execution>
+            <id>stage-committed-native</id>
+            <phase>generate-sources</phase>
+            <goals><goal>exec</goal></goals>
+            <configuration>
+              <skip>${ceres.skip}</skip>
+              <executable>/bin/sh</executable>
+              <workingDirectory>${project.basedir}</workingDirectory>
+              <arguments>
+                <argument>${project.basedir}/scripts/stage_committed_native.sh</argument>
+                <argument>${ceres.native.lib}</argument>
+                <argument>${project.build.directory}</argument>
+                <argument>${javacpp.platform}</argument>
+              </arguments>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <!-- Two artifacts are produced under org.bytedeco:ceres:2.2.0-1.5.14:
+             default-jar          -> ceres-2.2.0-1.5.14.jar            (Java glue)
+             javacpp-linux-x86_64 -> ceres-2.2.0-1.5.14-linux-x86_64.jar (native)
+           The JavaCPP resource path is preserved exactly as in the
+           transpilation workspace. -->
+      <plugin>
+        <groupId>org.bytedeco</groupId>
+        <artifactId>javacpp</artifactId>
+        <version>${javacpp.version}</version>
+        <configuration>
+          <encoding>UTF-8</encoding>
+          <classPaths>
+            <classPath>${project.build.outputDirectory}</classPath>
+          </classPaths>
+          <includePaths>
+            <includePath>${project.basedir}/src/main/resources/org/bytedeco/ceres/include/</includePath>
+          </includePaths>
+          <linkPaths>
+            <linkPath>${project.build.directory}/native/${javacpp.platform.library.path}/</linkPath>
+          </linkPaths>
+          <preloadPaths>
+            <preloadPath>${project.build.directory}/native/${javacpp.platform.library.path}/</preloadPath>
+          </preloadPaths>
+          <buildResources>
+            <buildResource>/${javacpp.platform.library.path}/</buildResource>
+            <buildResource>/org/bytedeco/ceres/${javacpp.platform}/</buildResource>
+          </buildResources>
+          <includeResources>
+            <includeResource>/${javacpp.platform.library.path}/include/</includeResource>
+            <includeResource>/org/bytedeco/ceres/include/</includeResource>
+          </includeResources>
+          <linkResources>
+            <linkResource>/${javacpp.platform.library.path}/</linkResource>
+            <linkResource>/org/bytedeco/ceres/${javacpp.platform}/</linkResource>
+          </linkResources>
+        </configuration>
+        <executions>
+          <execution>
+            <id>javacpp-parser</id>
+            <configuration>
+              <source>1.8</source>
+              <target>1.8</target>
+              <release></release>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <version>3.4.1</version>
+        <executions>
+          <execution>
+            <id>default-jar</id>
+            <configuration>
+              <excludes>
+                <exclude>org/bytedeco/ceres/${javacpp.platform}/**</exclude>
+                <exclude>META-INF/native-image/**</exclude>
+              </excludes>
+              <archive>
+                <manifestEntries>
+                  <Implementation-Title>ceres</Implementation-Title>
+                  <Implementation-Version>${project.version}</Implementation-Version>
+                </manifestEntries>
+              </archive>
+            </configuration>
+          </execution>
+          <execution>
+            <id>javacpp-${javacpp.platform}</id>
+            <phase>package</phase>
+            <goals><goal>jar</goal></goals>
+            <configuration>
+              <classifier>${javacpp.platform}</classifier>
+              <classesDirectory>${project.build.directory}/native</classesDirectory>
+              <includes>
+                <include>org/bytedeco/ceres/${javacpp.platform}/**</include>
+                <include>META-INF/native-image/${javacpp.platform}/**</include>
+              </includes>
+              <archive>
+                <manifestEntries>
+                  <Implementation-Title>ceres native (${javacpp.platform})</Implementation-Title>
+                  <Implementation-Version>${project.version}</Implementation-Version>
+                </manifestEntries>
+              </archive>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+
+  <profiles>
+    <!-- A plain org.bytedeco:ceres dependency pulls in the native classifier
+         automatically on Linux x86_64. -->
+    <profile>
+      <id>javacpp-native-linux-x86_64</id>
+      <activation>
+        <os><family>unix</family><name>linux</name><arch>amd64</arch></os>
+      </activation>
+      <dependencies>
+        <dependency>
+          <groupId>org.bytedeco</groupId>
+          <artifactId>ceres</artifactId>
+          <version>${project.version}</version>
+          <classifier>${javacpp.platform}</classifier>
+        </dependency>
+      </dependencies>
+    </profile>
+  </profiles>
+</project>

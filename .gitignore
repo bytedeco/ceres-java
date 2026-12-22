@@ -1,0 +1,24 @@
+# Build outputs
+target/
+**/target/
+*.class
+*.log
+
+# JVM crash dumps / local profiling artifacts
+hs_err_pid*.log
+replay_pid*.log
+
+# IDE
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+.DS_Store
+
+# Local model weights (never commit GGUF / safetensors)
+*.gguf
+*.safetensors
+*.bin
+!ceres/native/**/*.so
